@@ -55,55 +55,52 @@ export interface Streaks {
   longestStreak: number
   currentStreak: number
 }
-export const findStreaks = (orders: Order[], minimumSum = 500): Streaks => {
+const monthIndex = (date: Date): number => date.getUTCFullYear() * 12 + date.getUTCMonth()
+const monthLabel = (index: number): string => `${Math.floor(index / 12)} ${MONTH_NAMES[index % 12]}`
+
+/**
+ * A streak is a run of consecutive calendar months where each month has at least
+ * `minimumSum` in orders. Streaks that start before the Killstreak cheevo existed
+ * are ignored.
+ *
+ * The current (in-progress) month never breaks a streak: until it ends there is
+ * still time to reach `minimumSum`. `currentStreak` is therefore the streak that
+ * ends in the current month (if it already qualifies) or in the previous month.
+ *
+ * `now` is injectable for testing.
+ */
+export const findStreaks = (orders: Order[], minimumSum = 500, now: number = Date.now()): Streaks => {
   const cheevoStartDate = Date.parse('2015-09-01')
-  const sentDates = getOrderDatesPerMonthWithSumKillstreak(orders)
+  const nowMonth = monthIndex(new Date(now))
 
-  const output = { streaks: [], longestStreak: 0, currentStreak: 0 } as Streaks
-  let previousDate = null
-  let lastYearMonth = null
-  let currentStreakStart = null
-  for (let i = 0; i < sentDates.length; i++) {
-    const currentDate = new Date(sentDates[i].sentDate * 1000)
-    const yearMonth = `${currentDate.getUTCFullYear()} ${MONTH_NAMES[currentDate.getUTCMonth()]}`
+  const qualifyingMonths = getOrderDatesPerMonthWithSumKillstreak(orders)
+    .filter(({ sentDate, totalSum }) => sentDate * 1000 >= cheevoStartDate && totalSum >= minimumSum)
+    .map(({ sentDate }) => monthIndex(new Date(sentDate * 1000)))
 
-    // Only count streaks after Killstreak cheevo creation date
-    if (currentDate.valueOf() < cheevoStartDate) continue
-
-    if (previousDate === null || lastYearMonth === null || currentStreakStart === null) {
-      previousDate = currentDate
-      lastYearMonth = yearMonth
-      currentStreakStart = yearMonth
+  // Group into runs of consecutive months. Input is sorted ascending and unique.
+  const runs: Array<{ start: number, end: number }> = []
+  for (const month of qualifyingMonths) {
+    const last = runs[runs.length - 1]
+    if (last && month === last.end + 1) {
+      last.end = month
     } else {
-      const m1 = previousDate.getUTCMonth()
-      const m2 = currentDate.getUTCMonth()
-      const isConsecutive = m2 - m1 === 1 || m2 - m1 === -11
-
-      if (sentDates[i].totalSum >= minimumSum) {
-        if (isConsecutive) {
-          output.currentStreak++
-        } else {
-          if (output.currentStreak > 0) {
-            output.streaks.push({ start: currentStreakStart, end: lastYearMonth, months: output.currentStreak })
-          }
-          output.currentStreak = 0
-          currentStreakStart = yearMonth
-        }
-      } else {
-        if (output.currentStreak > 0) {
-          output.streaks.push({ start: currentStreakStart, end: lastYearMonth, months: output.currentStreak })
-        }
-        output.currentStreak = 0
-        currentStreakStart = yearMonth
-      }
-
-      output.longestStreak = Math.max(output.longestStreak, output.currentStreak)
-      lastYearMonth = yearMonth
-      previousDate = currentDate
+      runs.push({ start: month, end: month })
     }
   }
-  if (output.currentStreak > 0) {
-    output.streaks.push({ start: currentStreakStart, end: lastYearMonth, months: output.currentStreak })
+
+  const output = { streaks: [], longestStreak: 0, currentStreak: 0 } as Streaks
+  for (const { start, end } of runs) {
+    const months = end - start + 1
+    output.longestStreak = Math.max(output.longestStreak, months)
+    // A single month is not a streak, so only list runs of two or more months.
+    if (months >= 2) {
+      output.streaks.push({ start: monthLabel(start), end: monthLabel(end), months })
+    }
+  }
+
+  const lastRun = runs[runs.length - 1]
+  if (lastRun && lastRun.end >= nowMonth - 1) {
+    output.currentStreak = lastRun.end - lastRun.start + 1
   }
 
   return output
