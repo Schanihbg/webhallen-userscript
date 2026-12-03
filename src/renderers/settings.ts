@@ -140,7 +140,13 @@ const renderPanel = (title: string, contents: Element[]): HTMLDivElement => {
   return panelDiv
 }
 
+const SETTINGS_PANEL_ID = 'userscript-settings'
+
 export const appendScriptSettings = (): void => {
+  // Routing runs on script start, on window load and on every URL change, so this
+  // can be called several times for the same page. Only add the panel once.
+  if (document.getElementById(SETTINGS_PANEL_ID)) return
+
   const endOfSettingsClearfix = document.querySelector('.profile-settings > .clearfix')
 
   if (!endOfSettingsClearfix) {
@@ -149,6 +155,7 @@ export const appendScriptSettings = (): void => {
   }
 
   const userscriptSettingsDiv = document.createElement('div')
+  userscriptSettingsDiv.id = SETTINGS_PANEL_ID
   userscriptSettingsDiv.classList.add('col-md-12')
 
   const reloadPageDisclaimer = document.createElement('p')
