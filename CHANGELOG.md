@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/Schanihbg/webhallen-userscript/compare/v1.2.1...v1.2.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* don't break streak during the in-progress month. ([67531e4](https://github.com/Schanihbg/webhallen-userscript/commit/67531e4d96933573019629c8fabff306c23f89b5))
+* render userscript settings panel only once ([265a7a7](https://github.com/Schanihbg/webhallen-userscript/commit/265a7a7360b994675c440e2e78b9fb4ddaa31da2))
+
 ## [1.2.1](https://github.com/Schanihbg/webhallen-userscript/compare/v1.2.0...v1.2.1) (2026-11-15)
 
 
